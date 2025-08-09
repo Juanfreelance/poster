@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pembuat Poster</title>
+<style>
+    body {
+        font-family: 'Segoe UI', sans-serif;
+        margin: 0;
+        padding: 0;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        min-height: 100vh;
+        color: white;
+    }
+    header {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        padding: 15px;
+    }
+    header button {
+        background-color: #ff6f61;
+        border: none;
+        padding: 10px 20px;
+        color: white;
+        font-size: 16px;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+    header button:hover {
+        background-color: #e85c50;
+    }
+    .container {
+        max-width: 900px;
+        margin: auto;
+        padding: 20px;
+        text-align: center;
+    }
+    input, textarea {
+        width: 100%;
+        padding: 10px;
+        margin: 8px 0;
+        border-radius: 5px;
+        border: none;
+    }
+    input[type="file"] {
+        background: white;
+        color: black;
+    }
+    .poster-preview {
+        background-color: white;
+        color: black;
+        padding: 20px;
+        border-radius: 10px;
+        margin-top: 20px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.3);
+    }
+    .poster-preview img {
+        max-width: 100%;
+        border-radius: 10px;
+        margin-top: 15px;
+    }
+    button.print-btn {
+        margin-top: 15px;
+        background-color: #4CAF50;
+    }
+    button.print-btn:hover {
+        background-color: #3e8e41;
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <button id="btnDaftar">Daftar Sekarang</button>
+    <button onclick="window.location.href='data.html'">Lihat Data</button>
+</header>
+
+<div class="container">
+    <h1>Pembuat Poster</h1>
+    <input type="text" id="judul" placeholder="Masukkan Judul Poster">
+    <textarea id="deskripsi" placeholder="Masukkan Deskripsi Poster"></textarea>
+    <input type="file" id="foto" accept="image/*">
+
+    <div class="poster-preview" id="posterPreview">
+        <h2 id="previewJudul">Judul Poster</h2>
+        <p id="previewDeskripsi">Deskripsi Poster akan muncul di sini.</p>
+        <img id="previewFoto" src="" alt="Foto Poster" style="display:none;">
+        <button class="print-btn" onclick="window.print()">Cetak Poster</button>
+    </div>
+</div>
+
+<script>
+    // Tombol Daftar
+    document.getElementById("btnDaftar").addEventListener("click", function(){
+        let nama = prompt("Masukkan Nama Anda:");
+        let email = prompt("Masukkan Email Anda:");
+        if(nama && email){
+            let data = {nama, email, waktu: new Date().toLocaleString()};
+            let daftar = JSON.parse(localStorage.getItem("pendaftaran")) || [];
+            daftar.push(data);
+            localStorage.setItem("pendaftaran", JSON.stringify(daftar));
+            alert("Pendaftaran berhasil disimpan!");
+        }
+    });
+
+    // Update preview poster
+    document.getElementById("judul").addEventListener("input", function(){
+        document.getElementById("previewJudul").textContent = this.value || "Judul Poster";
+    });
+    document.getElementById("deskripsi").addEventListener("input", function(){
+        document.getElementById("previewDeskripsi").textContent = this.value || "Deskripsi Poster akan muncul di sini.";
+    });
+    document.getElementById("foto").addEventListener("change", function(event){
+        let file = event.target.files[0];
+        if(file){
+            let reader = new FileReader();
+            reader.onload = function(e){
+                let img = document.getElementById("previewFoto");
+                img.src = e.target.result;
+                img.style.display = "block";
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Data Pendaftaran (Admin)</title>
+<style>
+  :root{--bg:#0f172a;--accent:#ff6b6b}
+  body{font-family:Inter,system-ui,Arial;margin:0;padding:0;min-height:100vh;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff}
+  .wrap{max-width:1000px;margin:40px auto;padding:20px}
+  .card{background:#fff;color:#111;border-radius:10px;padding:18px;box-shadow:0 8px 30px rgba(0,0,0,0.25)}
+  h1{margin:0 0 12px 0}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:10px;border-bottom:1px solid #eee;text-align:left}
+  th{background:#ff6f61;color:#fff}
+  .controls{display:flex;gap:8px;justify-content:flex-end;margin-bottom:12px}
+  button{padding:8px 12px;border-radius:8px;border:none;cursor:pointer}
+  .btn-danger{background:#e53e3e;color:#fff}
+  .btn-logout{background:#4a5568;color:#fff}
+  /* login overlay */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:50}
+  .login-box{width:320px;padding:18px;border-radius:10px;background:linear-gradient(180deg,#ffffff,#f7fafc);color:#111;box-shadow:0 10px 40px rgba(0,0,0,0.4)}
+  .login-box h2{margin:0 0 12px 0}
+  .login-box input{width:100%;padding:10px;margin:8px 0;border-radius:8px;border:1px solid #ddd}
+  .login-box button{width:100%;padding:10px;margin-top:8px;background:#2b6cb0;color:#fff;border-radius:8px;border:none;cursor:pointer}
+  .note{font-size:13px;color:#444;margin-top:8px}
+  .hidden{display:none}
+  .muted{color:#666}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h1>Data Pendaftaran (Admin)</h1>
+      <div>
+        <button class="btn-logout" id="btnLogout">Logout</button>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-danger" id="btnClear">Hapus Semua Data</button>
+    </div>
+
+    <div id="tableContainer">
+      <table id="tbl">
+        <thead>
+          <tr><th>No</th><th>Nama</th><th>Email</th><th>Waktu</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <p id="noData" class="muted" style="text-align:center;margin-top:14px">Memuat...</p>
+    </div>
+  </div>
+</div>
+
+<!-- Login overlay -->
+<div id="loginOverlay" class="overlay hidden" aria-hidden="true">
+  <div class="login-box" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <h2 id="loginTitle">Login Admin</h2>
+    <input id="username" placeholder="Username" autocomplete="username" />
+    <input id="password" placeholder="Password" type="password" autocomplete="current-password" />
+    <button id="btnLogin">Masuk</button>
+    <div class="note">Hanya admin yang bisa melihat dan menghapus data pendaftaran.</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // --- Ubah kredensial admin di sini (demo lokal) ---
+  const ADMIN_CREDENTIALS = { username: 'admin', password: 'admin123' };
+  // -------------------------------------------------
+
+  const overlay = document.getElementById('loginOverlay');
+  const btnLogin = document.getElementById('btnLogin');
+  const btnLogout = document.getElementById('btnLogout');
+  const btnClear = document.getElementById('btnClear');
+  const tblBody = document.querySelector('#tbl tbody');
+  const noData = document.getElementById('noData');
+
+  // helper
+  function isAdminSession(){ return sessionStorage.getItem('isAdmin') === '1'; }
+  function showOverlay(show){
+    overlay.classList.toggle('hidden', !show);
+    overlay.setAttribute('aria-hidden', String(!show));
+  }
+
+  // show login if not admin
+  if(!isAdminSession()){
+    showOverlay(true);
+  } else {
+    loadTable();
+  }
+
+  // login handler
+  btnLogin.addEventListener('click', () => {
+    const u = document.getElementById('username').value.trim();
+    const p = document.getElementById('password').value;
+    if(!u || !p){ alert('Isi username & password'); return; }
+    if(u === ADMIN_CREDENTIALS.username && p === ADMIN_CREDENTIALS.password){
+      sessionStorage.setItem('isAdmin','1'); // session-only
+      showOverlay(false);
+      loadTable();
+    } else {
+      alert('Kredensial salah');
+    }
+  });
+
+  // logout
+  btnLogout.addEventListener('click', () => {
+    sessionStorage.removeItem('isAdmin');
+    // immediately hide data and prompt login again
+    tblBody.innerHTML = '';
+    noData.textContent = 'Silakan login sebagai admin untuk melihat data.';
+    showOverlay(true);
+  });
+
+  // load data from localStorage key used by poster (sesuaikan nama key jika beda)
+  function loadTable(){
+    const daftar = JSON.parse(localStorage.getItem('pendaftaran')) || [];
+    tblBody.innerHTML = '';
+    if(!daftar.length){
+      noData.textContent = 'Belum ada data pendaftaran.';
+      return;
+    }
+    noData.textContent = '';
+    daftar.forEach((it, idx) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${idx+1}</td><td>${escapeHtml(it.nama || '')}</td><td>${escapeHtml(it.email || '')}</td><td>${escapeHtml(it.waktu || '')}</td>`;
+      tblBody.appendChild(tr);
+    });
+  }
+
+  // delete all
+  btnClear.addEventListener('click', () => {
+    if(!isAdminSession()){ alert('Hanya admin yang bisa menghapus.'); return; }
+    if(confirm('Yakin hapus semua data pendaftaran?')) {
+      localStorage.removeItem('pendaftaran');
+      loadTable();
+    }
+  });
+
+  // small escape to avoid accidental HTML injection
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]);
+  }
+
+})();
+</script>
+
+</body>
+</html>
